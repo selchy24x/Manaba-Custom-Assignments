@@ -1,0 +1,369 @@
+/**
+ * Manaba Custom Assignments - Styles
+ * 
+ * Minimal CSS for UI elements that can't inherit from existing DOM.
+ * Assignment rows inherit styles from existing manaba elements.
+ */
+
+/* ============================================================================
+   Custom Assignment Badge
+   ============================================================================ */
+
+.mca-custom-badge {
+  display: inline-block;
+  background-color: #4a90d9;
+  color: white;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin-right: 6px;
+  font-weight: bold;
+  vertical-align: middle;
+}
+
+.mca-custom-assignment {
+  background-color: rgba(74, 144, 217, 0.05) !important;
+}
+
+/* ============================================================================
+   Delete Button
+   ============================================================================ */
+
+.mca-delete-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 3px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.mca-delete-btn:hover {
+  opacity: 1;
+}
+
+/* ============================================================================
+   Add Button
+   ============================================================================ */
+
+.mca-add-button {
+  display: inline-block;
+  background: none;
+  color: #333;
+  border: none;
+  padding: 8px 0;
+  margin: 10px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: normal;
+}
+
+.mca-add-button:hover {
+  color: #1976d2;
+  text-decoration: underline;
+}
+
+/* ============================================================================
+   Modal Overlay
+   ============================================================================ */
+
+.mca-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 50px;
+  z-index: 10000;
+}
+
+.mca-modal {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  max-width: 450px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.mca-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.mca-modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #333;
+}
+
+.mca-modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+  padding: 0;
+  line-height: 1;
+}
+
+.mca-modal-close:hover {
+  color: #333;
+}
+
+/* ============================================================================
+   Modal Form
+   ============================================================================ */
+
+.mca-modal-form {
+  padding: 20px;
+}
+
+.mca-form-group {
+  margin-bottom: 16px;
+}
+
+.mca-form-group label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+  color: #333;
+  font-size: 14px;
+}
+
+.mca-form-group input,
+.mca-form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.mca-form-group input:focus,
+.mca-form-group select:focus {
+  outline: none;
+  border-color: #4a90d9;
+  box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.2);
+}
+
+/* Course selector - collapsible design */
+.mca-course-selector {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.mca-course-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: #f8f9fa;
+}
+
+.mca-course-name {
+  flex: 1;
+  font-size: 14px;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 10px;
+}
+
+.mca-course-change-btn {
+  background: #4a90d9;
+  color: white;
+  border: none;
+  border-radius: 3px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mca-course-change-btn:hover {
+  background: #3a7bc8;
+}
+
+.mca-course-list {
+  border-top: 1px solid #ccc;
+}
+
+#mca-course {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  height: 180px;
+}
+
+#mca-course option {
+  padding: 8px 10px;
+}
+
+#mca-course option:checked {
+  background-color: #4a90d9;
+  color: white;
+}
+
+.mca-course-confirm-btn {
+  width: 100%;
+  background: #28a745;
+  color: white;
+  border: none;
+  padding: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mca-course-confirm-btn:hover {
+  background: #218838;
+}
+
+/* ============================================================================
+   Modal Actions
+   ============================================================================ */
+
+.mca-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+}
+
+.mca-btn-cancel {
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.mca-btn-cancel:hover {
+  background: #5a6268;
+}
+
+.mca-btn-submit {
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.mca-btn-submit:hover {
+  background: #218838;
+}
+
+/* ============================================================================
+   Clickable Assignment Title
+   ============================================================================ */
+
+.mca-assignment-title {
+  color: #1976d2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.mca-assignment-title:hover {
+  color: #1565c0;
+  text-decoration: underline;
+}
+
+/* ============================================================================
+   Completion Modal
+   ============================================================================ */
+
+.mca-completion-modal .mca-modal-content {
+  padding: 20px;
+}
+
+.mca-assignment-info {
+  margin-bottom: 20px;
+}
+
+.mca-info-row {
+  display: flex;
+  margin-bottom: 12px;
+  align-items: flex-start;
+}
+
+.mca-info-label {
+  font-weight: bold;
+  color: #666;
+  min-width: 80px;
+  flex-shrink: 0;
+}
+
+.mca-info-value {
+  color: #333;
+  word-break: break-word;
+}
+
+.mca-info-title {
+  font-weight: 500;
+}
+
+.mca-completion-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mca-btn-complete {
+  background: #28a745;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  transition: background-color 0.2s;
+}
+
+.mca-btn-complete:hover {
+  background: #218838;
+}
+
+.mca-btn-delete {
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 12px 20px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.mca-btn-delete:hover {
+  background: #c82333;
+}
+
+.mca-completion-actions .mca-btn-cancel {
+  background: #6c757d;
+  padding: 12px 20px;
+}

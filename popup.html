@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manaba Custom Assignments</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            width: 320px;
+            padding: 16px;
+            background: #f8f9fa;
+        }
+
+        h1 {
+            font-size: 16px;
+            color: #2c3e50;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status {
+            padding: 12px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .status-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #dfe6e9;
+        }
+
+        .info {
+            margin-top: 12px;
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+        }
+
+        .domain-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .domain-status.active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .domain-status.inactive {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .dot.active {
+            background: #28a745;
+        }
+
+        .dot.inactive {
+            background: #ffc107;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🎓 Manaba Custom Assignments</h1>
+
+    <div class="domain-status" id="domain-status">
+        <span class="dot"></span>
+        <span class="domain-text">確認中...</span>
+    </div>
+
+    <div class="status">
+        <div class="status-label">登録済み自分用課題</div>
+        <div class="status-value" id="assignment-count">-</div>
+    </div>
+
+    <div class="actions">
+        <button class="btn-primary" id="open-options">⚙️ 設定を開く</button>
+        <button class="btn-secondary" id="refresh-page">🔄 ページを再読み込み</button>
+    </div>
+
+    <p class="info">
+        manabaの課題一覧ページで「+ 自分用課題を追加」ボタンが表示されます
+    </p>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>
