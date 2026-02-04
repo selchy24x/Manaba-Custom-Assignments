@@ -47,7 +47,8 @@
      * Extract course key from current page URL or DOM
      * @returns {string|null} Course key or null if not on a course page
      */
-    function detectCourseKey() {
+    function detectCourseKey(options = {}) {
+        const allowDomFallback = options.allowDomFallback !== false;
         const url = window.location.href;
 
         // Pattern 1: /course_XXXXXXX or /course/XXXXXXX
@@ -65,7 +66,12 @@
             return courseId;
         }
 
-        // Pattern 3: Try to find course info in DOM
+        if (!allowDomFallback) {
+            log('DOM fallback disabled for course key detection');
+            return null;
+        }
+
+        // Pattern 3: Try to find course info in DOM (fallback only)
         const courseLink = document.querySelector('a[href*="course_"]');
         if (courseLink) {
             const linkMatch = courseLink.href.match(/course[_\/](\d+)/);
@@ -82,6 +88,89 @@
     // ============================================================================
     // Assignment List Detection
     // ============================================================================
+
+    /**
+     * Determine page context (global list vs course page)
+     * @returns {{type: 'global'|'course'|'unknown', courseKey?: string}}
+     */
+    function getPageContext() {
+        const url = window.location.href;
+        const isGlobalList = /home_(course|library|report|test|quiz|survey|query)/i.test(url);
+        if (isGlobalList) {
+            return { type: 'global' };
+        }
+
+        const courseKey = detectCourseKey({ allowDomFallback: false });
+        if (courseKey) {
+            return { type: 'course', courseKey };
+        }
+
+        return { type: 'unknown' };
+    }
+
+    /**
+     * Get the header row for a table (prefers title row or row with th)
+     * @param {HTMLTableElement} table
+     * @returns {HTMLTableRowElement|null}
+     */
+    function getHeaderRow(table) {
+        const titleRow = table.querySelector('tr.title');
+        if (titleRow) {
+            return titleRow;
+        }
+
+        const rows = table.querySelectorAll('tr');
+        for (const row of rows) {
+            if (row.querySelector('th')) {
+                return row;
+            }
+        }
+
+        return rows[0] || null;
+    }
+
+    /**
+     * Get header labels from a header row
+     * @param {HTMLTableRowElement|null} headerRow
+     * @returns {string[]} Header labels
+     */
+    function getHeaderLabels(headerRow) {
+        if (!headerRow) return [];
+        const cells = headerRow.querySelectorAll('th, td');
+        return Array.from(cells)
+            .map(cell => cell.textContent.replace(/\s+/g, ' ').trim())
+            .filter(Boolean);
+    }
+
+    /**
+     * Check if the table header looks like an assignment list
+     * @param {string[]} headerLabels
+     * @returns {boolean}
+     */
+    function isLikelyAssignmentTable(headerLabels) {
+        if (!headerLabels || headerLabels.length === 0) {
+            return false;
+        }
+
+        const headerText = headerLabels.join(' ');
+        const negativeKeywords = ['ニュース', 'お知らせ', '掲示板', '成績', '評価', '得点', '点数', '出席', '出欠'];
+        if (negativeKeywords.some(keyword => headerText.includes(keyword))) {
+            return false;
+        }
+
+        const hasTitle = headerLabels.some(label => label.includes('タイトル') || label.includes('課題') || label.includes('課題名'));
+        const hasType = headerLabels.some(label => label.includes('タイプ') || label.includes('種別'));
+        const hasDeadline = headerLabels.some(label =>
+            label.includes('受付') ||
+            label.includes('提出') ||
+            label.includes('期限') ||
+            label.includes('締切') ||
+            label.includes('締め切り')
+        );
+        const hasStatus = headerLabels.some(label => label.includes('提出状況') || label.includes('状態') || label.includes('状況'));
+
+        return hasTitle && (hasType || hasDeadline || hasStatus);
+    }
 
     /**
      * Find the assignment list container on the page
@@ -106,19 +195,9 @@
             log('Table has', dataRows.length, 'data rows');
 
             if (dataRows.length > 0) {
-                // Check if this looks like an assignment table
-                // by looking for header with typical column names
-                const headerRow = table.querySelector('tr');
-                const headerText = headerRow ? headerRow.textContent : '';
-
-                // Check for assignment-related keywords in header or table
-                const isAssignmentTable =
-                    headerText.includes('タイトル') ||
-                    headerText.includes('タイプ') ||
-                    headerText.includes('受付') ||
-                    headerText.includes('期限') ||
-                    headerText.includes('課題') ||
-                    table.classList.contains('stdlist');
+                const headerRow = getHeaderRow(table);
+                const headerLabels = getHeaderLabels(headerRow);
+                const isAssignmentTable = isLikelyAssignmentTable(headerLabels);
 
                 if (isAssignmentTable) {
                     log('Found assignment table with', dataRows.length, 'rows');
@@ -173,6 +252,26 @@
             columnCount: cells.length,
             columnHeaders
         };
+    }
+
+    /**
+     * Determine column role from header label
+     * @param {string} headerLabel
+     * @returns {string|null}
+     */
+    function getColumnRole(headerLabel) {
+        if (!headerLabel) return null;
+        const label = headerLabel.replace(/\s+/g, '');
+
+        if (label.includes('タイプ') || label.includes('種別')) return 'type';
+        if (label.includes('タイトル') || label.includes('課題')) return 'title';
+        if (label.includes('コース')) return 'course';
+        if (label.includes('受付開始') || label.includes('開始日時') || label.includes('開始')) return 'start';
+        if (label.includes('受付終了') || label.includes('提出期限') || label.includes('期限') || label.includes('締切') || label.includes('締め切り')) return 'deadline';
+        if (label.includes('状態') || label.includes('提出状況') || label.includes('状況') || label.includes('ステータス')) return 'status';
+        if (label.includes('操作') || label.includes('削除')) return 'actions';
+
+        return null;
     }
 
     // ============================================================================
@@ -237,6 +336,8 @@
 
         for (let i = 0; i < columnCount; i++) {
             const cell = document.createElement('td');
+            const headerLabel = structure.columnHeaders && structure.columnHeaders[i] ? structure.columnHeaders[i] : '';
+            const role = getColumnRole(headerLabel);
 
             // Apply class from corresponding cell if available
             if (structure.cells[i]) {
@@ -245,33 +346,79 @@
                 }
             }
 
-            // Fill cell content based on position
-            // Typical manaba structure: タイプ | タイトル | コース | 受付開始日時 | 受付終了日時 | (操作など)
-            switch (i) {
-                case 0: // タイプ
-                    cell.textContent = assignment.type;
-                    break;
-                case 1: // タイトル
-                    cell.innerHTML = `<span class="mca-custom-badge">自分用</span> <a href="#" class="mca-assignment-title" data-assignment-id="${assignment.id}">${escapeHtml(assignment.title)}</a>`;
-                    break;
-                case 2: // コース
-                    log('Assignment course data - courseName:', assignment.courseName);
-                    cell.textContent = assignment.courseName || '-';
-                    cell.style.color = '#666';
-                    cell.style.fontSize = '0.9em';
-                    break;
-                case 3: // 受付開始日時
-                    cell.textContent = '—';
-                    cell.style.color = '#999';
-                    break;
-                case 4: // 受付終了日時
-                    cell.textContent = formatDate(assignment.dueAt);
-                    break;
-                case 5: // 操作列（削除ボタン）
-                    cell.innerHTML = `<button class="mca-delete-btn" data-id="${assignment.id}" title="削除">×</button>`;
-                    break;
-                default:
-                    cell.textContent = '';
+            // Fill cell content based on header role when available
+            if (role) {
+                switch (role) {
+                    case 'type':
+                        cell.textContent = assignment.type;
+                        break;
+                    case 'title':
+                        cell.innerHTML = `<span class="mca-custom-badge">自分用</span> <a href="#" class="mca-assignment-title" data-assignment-id="${assignment.id}">${escapeHtml(assignment.title)}</a>`;
+                        break;
+                    case 'course':
+                        log('Assignment course data - courseName:', assignment.courseName);
+                        if (assignment.courseKey) {
+                            const courseLabel = assignment.courseName || 'コース';
+                            const courseUrl = buildCourseUrl(assignment.courseKey);
+                            cell.innerHTML = `<a href="${courseUrl}">${escapeHtml(courseLabel)}</a>`;
+                        } else {
+                            cell.textContent = assignment.courseName || '-';
+                        }
+                        cell.style.color = '#666';
+                        cell.style.fontSize = '0.9em';
+                        break;
+                    case 'start':
+                        cell.textContent = '—';
+                        cell.style.color = '#999';
+                        break;
+                    case 'deadline':
+                        cell.textContent = formatDate(assignment.dueAt);
+                        break;
+                    case 'actions':
+                        cell.innerHTML = `<button class="mca-delete-btn" data-id="${assignment.id}" title="削除">×</button>`;
+                        break;
+                    case 'status':
+                    default:
+                        cell.textContent = '';
+                        break;
+                }
+            } else if (!structure.columnHeaders || structure.columnHeaders.length === 0) {
+                // Fallback to position-based mapping when header info is unavailable
+                // Typical manaba structure: タイプ | タイトル | コース | 受付開始日時 | 受付終了日時 | (操作など)
+                switch (i) {
+                    case 0: // タイプ
+                        cell.textContent = assignment.type;
+                        break;
+                    case 1: // タイトル
+                        cell.innerHTML = `<span class="mca-custom-badge">自分用</span> <a href="#" class="mca-assignment-title" data-assignment-id="${assignment.id}">${escapeHtml(assignment.title)}</a>`;
+                        break;
+                    case 2: // コース
+                        log('Assignment course data - courseName:', assignment.courseName);
+                        if (assignment.courseKey) {
+                            const courseLabel = assignment.courseName || 'コース';
+                            const courseUrl = buildCourseUrl(assignment.courseKey);
+                            cell.innerHTML = `<a href="${courseUrl}">${escapeHtml(courseLabel)}</a>`;
+                        } else {
+                            cell.textContent = assignment.courseName || '-';
+                        }
+                        cell.style.color = '#666';
+                        cell.style.fontSize = '0.9em';
+                        break;
+                    case 3: // 受付開始日時
+                        cell.textContent = '—';
+                        cell.style.color = '#999';
+                        break;
+                    case 4: // 受付終了日時
+                        cell.textContent = formatDate(assignment.dueAt);
+                        break;
+                    case 5: // 操作列（削除ボタン）
+                        cell.innerHTML = `<button class="mca-delete-btn" data-id="${assignment.id}" title="削除">×</button>`;
+                        break;
+                    default:
+                        cell.textContent = '';
+                }
+            } else {
+                cell.textContent = '';
             }
 
             row.appendChild(cell);
@@ -289,6 +436,30 @@
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    /**
+     * Build a course page URL for a given course key
+     * @param {string} courseKey
+     * @returns {string}
+     */
+    function buildCourseUrl(courseKey) {
+        const origin = window.location.origin;
+        const sampleLink = document.querySelector('a[href*="/ct/course_"], a[href*="/ct/course/"]');
+        if (sampleLink) {
+            const href = sampleLink.getAttribute('href') || sampleLink.href;
+            try {
+                const absolute = new URL(href, origin);
+                const path = absolute.pathname || '';
+                const match = path.match(/^(.*\/ct\/)(?:course[_\/])\d+/);
+                if (match) {
+                    return `${origin}${match[1]}course_${courseKey}`;
+                }
+            } catch {
+                // fall through to default
+            }
+        }
+        return `${origin}/ct/course_${courseKey}`;
     }
 
     // ============================================================================
@@ -318,6 +489,22 @@
                 resolve(assignments);
             });
         });
+    }
+
+    /**
+     * Filter assignments by current page context (course-specific lists)
+     * @param {Array} assignments
+     * @returns {Array}
+     */
+    function filterAssignmentsForCurrentList(assignments) {
+        const context = getPageContext();
+        if (context.type === 'course' && context.courseKey) {
+            const filtered = assignments.filter(a => a.courseKey === context.courseKey);
+            log('Filtered assignments for course', context.courseKey, filtered.length, '/', assignments.length);
+            return filtered;
+        }
+
+        return assignments;
     }
 
     /**
@@ -352,7 +539,8 @@
             existingCustomRows.forEach(el => el.remove());
 
             const assignments = await getFilteredAssignments();
-            if (assignments.length === 0) {
+            const visibleAssignments = filterAssignmentsForCurrentList(assignments);
+            if (visibleAssignments.length === 0) {
                 log('No custom assignments to inject');
                 return;
             }
@@ -374,7 +562,7 @@
             log('Insert container:', insertContainer.tagName, 'insertAfter:', insertAfter ? 'header' : 'beginning');
 
             // Create and insert assignment rows
-            for (const assignment of assignments) {
+            for (const assignment of visibleAssignments) {
                 const row = createAssignmentRow(assignment, structure);
                 log('Created row for:', assignment.title);
 
@@ -388,7 +576,7 @@
                 }
             }
 
-            log('Injected', assignments.length, 'custom assignments');
+            log('Injected', visibleAssignments.length, 'custom assignments');
 
             // Add delete button handlers
             document.querySelectorAll('.mca-delete-btn').forEach(btn => {
@@ -976,6 +1164,10 @@
                     const row = document.createElement('div');
                     const courseLabel = assignment.courseName || '-';
                     const escapedCourseLabel = escapeHtml(courseLabel);
+                    const courseUrl = assignment.courseKey ? buildCourseUrl(assignment.courseKey) : null;
+                    const courseHtml = courseUrl
+                        ? `<a href="${courseUrl}" class="truncate" style="display:block;" title="${escapedCourseLabel}">${escapedCourseLabel}</a>`
+                        : `<div class="truncate" title="${escapedCourseLabel}">${escapedCourseLabel}</div>`;
 
                     const bgStyle = getDeadlineBackgroundStyle(assignment.dueAt);
                     row.className = 'mca-mp-injected hover:bg-transparent col-span-full grid grid-cols-subgrid';
@@ -993,7 +1185,7 @@
                             <a href="#" class="mca-assignment-title truncate" style="display: block; cursor: pointer;" data-assignment-id="${assignment.id}" title="${escapeHtml(assignment.title)}">${escapeHtml(assignment.title)}</a>
                         </div>
                         <div class="p-1 border-primary border-x">
-                            <div class="truncate" title="${escapedCourseLabel}">${escapedCourseLabel}</div>
+                            ${courseHtml}
                         </div>
                         <div class="p-1 m-auto">
                             <div class="space-x-1 mca-countdown" data-due-at="${assignment.dueAt}">${formatRemainingDays(assignment.dueAt)}</div>
