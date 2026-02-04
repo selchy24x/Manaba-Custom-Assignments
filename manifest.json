@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Manaba Custom Assignments",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "manabaの課題一覧に自分用の課題を追加できる拡張機能",
   "permissions": [
     "storage",
